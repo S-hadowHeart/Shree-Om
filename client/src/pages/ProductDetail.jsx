@@ -1,10 +1,11 @@
-import { useParams, useLocation, Link } from "react-router-dom";
+import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import ProductCard from "../components/ProductCard";
 
 function ProductDetail() {
   const { id } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const product = location.state?.product || {
     id,
     name: id
@@ -53,6 +54,25 @@ function ProductDetail() {
     localStorage.setItem("cart", JSON.stringify(cart));
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
+  };
+
+  const addToWishlist = () => {
+    if (typeof window === "undefined") return;
+    const stored = localStorage.getItem("wishlist");
+    const wishlist = stored ? JSON.parse(stored) : [];
+    
+    // Check if already in wishlist
+    const exists = wishlist.some(item => 
+      (item.id && product.id && item.id === product.id) || 
+      (item.name && product.name && item.name === product.name)
+    );
+
+    if (!exists) {
+      wishlist.push(product);
+      localStorage.setItem("wishlist", JSON.stringify(wishlist));
+    }
+    
+    navigate('/wishlist');
   };
 
   const related = Array.from({ length: 3 }).map((_, i) => ({
@@ -184,11 +204,8 @@ function ProductDetail() {
                     </button>
 
                     <button
-                      className="ml-2 border rounded p-3"
-                      onClick={() => {
-                        // navigate to wishlist page when heart clicked
-                        window.location.href = '/wishlist';
-                      }}
+                      className="ml-2 border rounded p-3 text-gray-500 hover:text-red-500 hover:border-red-500 transition-colors"
+                      onClick={addToWishlist}
                     >❤</button>
                   </div>
                 </div>
