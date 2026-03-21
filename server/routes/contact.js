@@ -1,22 +1,30 @@
 const express = require("express");
 const router = express.Router();
-const { getDB } = require("../db/database");
+const Contact = require("../models/Contact");
 const { sendContactThankYouEmail } = require("../utils/email");
 
 router.post("/", async (req, res) => {
     try {
         const { name, email, phone, subject, message } = req.body;
-        const db = getDB();
 
         if (!name || !email || !phone || !subject || !message)
             return res.status(400).json({ message: "All fields are required." });
 
-        await db.execute(
-            "INSERT INTO contacts (name, email, phone, subject, message) VALUES (?, ?, ?, ?, ?)",
-            [name, email, phone, subject, message]
-        );
+        await Contact.create({
+            name,
+            email,
+            phone,
+            subject,
+            message
+        });
 
-        await sendContactThankYouEmail(email, name);
+        let emailSent = true;
+        try {
+            await sendContactThankYouEmail(email, name);
+        } catch (emailErr) {
+            emailSent = false;
+            console.error("Thank you email send failed (check EMAIL_USER / EMAIL_PASS in .env):", emailErr.message);
+        }
 
         res.status(201).json({ message: "Your message has been sent! We'll get back to you soon." });
     } catch (error) {

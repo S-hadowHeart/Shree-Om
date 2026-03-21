@@ -1,14 +1,27 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useContext } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import CartContext from "../context/CartContext";
+import WishlistContext from "../context/WishlistContext";
 
 function Header() {
   const { user, logout } = useAuth();
+  const { getCartCount } = useContext(CartContext);
+  const { wishlist } = useContext(WishlistContext);
   const navigate = useNavigate();
 
-  // Dropdown open/close state for profile menu
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchTerm.trim()) {
+      navigate(`/products?search=${encodeURIComponent(searchTerm.trim())}`);
+      setSearchTerm("");
+    }
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -47,17 +60,19 @@ function Header() {
 
           {/* Search Bar */}
           <div className="flex-1 flex justify-center">
-            <div className="w-full max-w-2xl relative">
+            <form onSubmit={handleSearch} className="w-full max-w-2xl relative">
               <input
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full rounded-full border border-gray-200 py-3 pl-4 pr-12 shadow-sm focus:outline-none"
                 type="text"
                 placeholder="Search for door handles, locks, hinges..."
                 aria-label="Search"
               />
-              <button className="absolute right-2 top-1/2 -translate-y-1/2 text-sm bg-white border rounded-full w-8 h-8 flex items-center justify-center shadow-sm">
+              <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 text-sm bg-white border rounded-full w-8 h-8 flex items-center justify-center shadow-sm hover:bg-gray-50">
                 🔍
               </button>
-            </div>
+            </form>
           </div>
 
           {/* Right side */}
@@ -68,25 +83,40 @@ function Header() {
               <Link to="/products" className="text-sm text-slate-800 hover:text-orange-500">Products</Link>
               <Link to="/about" className="text-sm text-slate-800 hover:text-orange-500">About</Link>
               <Link to="/contact" className="text-sm text-slate-800 hover:text-orange-500">Contact</Link>
+              {user?.role === 'admin' && (
+                <Link to="/admin" className="text-sm font-bold text-orange-600 bg-orange-50 border border-orange-200 px-3 py-1 rounded-full hover:bg-orange-100 transition-colors shadow-sm">
+                  Admin
+                </Link>
+              )}
             </nav>
 
             {/* Icons + Auth */}
             <div className="flex items-center gap-3">
               {/* Wishlist */}
-              <button aria-label="Wishlist" className="p-2 rounded-md hover:text-orange-500">
+              <Link to="/dashboard/wishlist" aria-label="Wishlist" className="p-2 rounded-md hover:text-orange-500 relative">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.6l-1-1a5.5 5.5 0 00-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 000-7.8z" stroke="#374151" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-              </button>
+                {wishlist.length > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
+                    {wishlist.length}
+                  </span>
+                )}
+              </Link>
 
               {/* Cart */}
-              <button aria-label="Cart" className="p-2 rounded-md hover:text-orange-500">
+              <Link to="/cart" aria-label="Cart" className="p-2 rounded-md hover:text-orange-500 relative">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M6 6h15l-1.5 9h-12z" stroke="#374151" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
                   <circle cx="10" cy="20" r="1" fill="#374151" />
                   <circle cx="18" cy="20" r="1" fill="#374151" />
                 </svg>
-              </button>
+                {getCartCount() > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] font-bold w-4 h-4 flex items-center justify-center rounded-full">
+                    {getCartCount()}
+                  </span>
+                )}
+              </Link>
 
               {/* ── LOGGED OUT: Show Login + Register buttons ── */}
               {!user && (
@@ -138,7 +168,7 @@ function Header() {
 
                       {/* Menu items */}
                       <Link
-                        to="/profile"
+                        to="/dashboard/profile"
                         onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-500"
                       >
@@ -147,7 +177,7 @@ function Header() {
                       </Link>
 
                       <Link
-                        to="/orders"
+                        to="/dashboard/orders"
                         onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-500"
                       >

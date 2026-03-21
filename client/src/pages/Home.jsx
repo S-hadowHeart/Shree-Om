@@ -1,8 +1,36 @@
 import ProductCard from "../components/ProductCard";
 import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 
 function Home() {
   const navigate = useNavigate();
+  const [featured, setFeatured] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchFeatured = async () => {
+      try {
+        // Fetch all products and simply sort them on client for simplicity, 
+        // to save touching backend route signatures for now.
+        const res = await fetch("http://localhost:5000/api/products");
+        const data = await res.json();
+        if (data.success && data.products) {
+          // Sort by highest ratings or numOfReviews if they exist, otherwise fallback to standard length
+          const sorted = [...data.products].sort((a, b) => {
+             const aScore = (a.ratings || 0) * (a.numOfReviews || 1);
+             const bScore = (b.ratings || 0) * (b.numOfReviews || 1);
+             return bScore - aScore;
+          });
+          setFeatured(sorted.slice(0, 4));
+        }
+      } catch (err) {
+        console.error("Failed to load featured products");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchFeatured();
+  }, []);
 
   const goProducts = () => navigate("/products");
   const goContact = () => navigate("/contact");
@@ -28,16 +56,25 @@ function Home() {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xl font-semibold">Featured Products</h2>
-          <button onClick={goProducts} className="text-sm text-orange-500">View All</button>
+          <h2 className="text-xl font-semibold">Featured Products (Most Popular)</h2>
+          <button onClick={goProducts} className="text-sm text-orange-500 hover:text-orange-600 transition-colors">View All {'>'}</button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <ProductCard name="Premium SS304 Door Handle" price="899" oldPrice="1200" image="https://placehold.co/400x300?text=Handle+1" />
-          <ProductCard name="Heavy Duty Lock Set" price="1250" image="https://placehold.co/400x300?text=Lock" />
-          <ProductCard name="Door Handle Matt Black" price="749" oldPrice="950" image="https://placehold.co/400x300?text=Matt+Black" />
-          <ProductCard name="Heavy Duty Hinge Set" price="599" image="https://placehold.co/400x300?text=Hinge" />
-        </div>
+        {loading ? (
+            <div className="flex justify-center py-10">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+            </div>
+        ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {featured.length > 0 ? (
+                  featured.map(product => (
+                      <ProductCard key={product._id} product={product} />
+                  ))
+              ) : (
+                  <p className="text-gray-500 text-center col-span-4">No featured products found.</p>
+              )}
+            </div>
+        )}
       </section>
     </div>
   );

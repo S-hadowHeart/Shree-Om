@@ -7,6 +7,8 @@ import About from "./pages/About";
 import Products from "./pages/Products";
 import Contact from "./pages/Contact";
 import ProductDetail from "./pages/ProductDetail";
+import Cart from "./pages/Cart";
+import Checkout from "./pages/Checkout";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -24,9 +26,20 @@ import EditUser from "./admin/EditUser";
 import OrderManagement from "./admin/OrderManagement";
 import Dashboard from "./User/Dashboard";
 
+import { WishlistProvider } from "./context/WishlistContext";
+import { useAuth } from "./context/AuthContext";
+import { Navigate, Outlet } from "react-router-dom";
+
+
+const UserRoute = () => {
+    const { user } = useAuth();
+    return user ? <Outlet /> : <Navigate to="/login" replace />;
+};
+
+
 function App() {
   return (
-    <>
+    <WishlistProvider>
       <Header />
 
       <Routes>
@@ -34,6 +47,8 @@ function App() {
         <Route path="/about" element={<About />} />
         <Route path="/products" element={<Products />} />
         <Route path="/product/:id" element={<ProductDetail />} />
+        <Route path="/cart" element={<Cart />} />
+        <Route path="/checkout" element={<Checkout />} />
         <Route path="/contact" element={<Contact />} />
 
         <Route path="/login" element={<Login />} />
@@ -60,7 +75,7 @@ function App() {
       </Routes>
 
       <Footer />
-    </>
+    </WishlistProvider>
   );
 }
 
