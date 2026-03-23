@@ -17,6 +17,40 @@ router.get('/', authMiddleware, authorizeRoles('admin'), async (req, res) => {
     }
 });
 
+// @route   POST /api/users
+// @desc    Create a new user/admin
+// @access  Private/Admin
+router.post('/', authMiddleware, authorizeRoles('admin'), async (req, res) => {
+    try {
+        const { name, email, phone, role, status } = req.body;
+        
+        let user = await User.findOne({ email });
+        if (user) {
+            return res.status(400).json({ success: false, message: 'User already exists' });
+        }
+        
+        const salt = await bcrypt.genSalt(10);
+        const passwordOption = phone ? phone.toString() : '123456';
+        const hashedPassword = await bcrypt.hash(passwordOption, salt); // Default password based on phone or 123456
+
+        user = new User({
+            name,
+            email,
+            phone,
+            password: hashedPassword,
+            role: role?.toLowerCase() || 'user',
+            status: status?.toLowerCase() || 'active',
+            is_verified: true
+        });
+
+        await user.save();
+        res.status(201).json({ success: true, user });
+    } catch (err) {
+        console.error(err.message);
+        res.status(500).send('Server Error');
+    }
+});
+
 // @route   PUT /api/users/profile
 // @desc    Update user profile
 // @access  Private
