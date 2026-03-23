@@ -15,7 +15,7 @@ export function WishlistProvider({ children }) {
       if (user) {
         try {
           const token = localStorage.getItem('token');
-          const res = await fetch('http://localhost:5000/api/users/wishlist', {
+          const res = await fetch('http://localhost:5001/api/users/wishlist', {
             headers: { 'Authorization': `Bearer ${token}` }
           });
           const data = await res.json();
@@ -40,7 +40,7 @@ export function WishlistProvider({ children }) {
     if (!user) return; // DB sync only if logged in
     try {
       const token = localStorage.getItem('token');
-      await fetch('http://localhost:5000/api/users/wishlist', {
+      await fetch('http://localhost:5001/api/users/wishlist', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

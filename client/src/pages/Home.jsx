@@ -12,7 +12,7 @@ function Home() {
       try {
         // Fetch all products and simply sort them on client for simplicity, 
         // to save touching backend route signatures for now.
-        const res = await fetch("http://localhost:5000/api/products");
+        const res = await fetch("http://localhost:5001/api/products");
         const data = await res.json();
         if (data.success && data.products) {
           // Sort by highest ratings or numOfReviews if they exist, otherwise fallback to standard length

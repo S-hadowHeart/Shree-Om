@@ -25,9 +25,9 @@ export default function AdminDashboard() {
         const headers = { 'Authorization': `Bearer ${token}` };
 
         const [ordersRes, productsRes, usersRes] = await Promise.all([
-          fetch('http://localhost:5000/api/orders', { headers }),
-          fetch('http://localhost:5000/api/products', { headers }),
-          fetch('http://localhost:5000/api/users', { headers })
+          fetch('http://localhost:5001/api/orders', { headers }),
+          fetch('http://localhost:5001/api/products', { headers }),
+          fetch('http://localhost:5001/api/users', { headers })
         ]);
 
         const ordersData = await ordersRes.json();

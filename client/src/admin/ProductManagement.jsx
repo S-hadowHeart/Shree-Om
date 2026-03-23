@@ -10,7 +10,7 @@ export default function ProductManagement() {
 
   const fetchProducts = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/products');
+      const res = await fetch('http://localhost:5001/api/products');
       const data = await res.json();
       if (data.success) setProducts(data.products);
     } catch (error) {
@@ -30,7 +30,7 @@ export default function ProductManagement() {
     
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch(`http://localhost:5000/api/products/${id}`, {
+      const res = await fetch(`http://localhost:5001/api/products/${id}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });

@@ -70,7 +70,7 @@ function Login() {
     setResendLoading(true);
     setResendStatus("");
     try {
-      const res = await fetch("http://localhost:5000/api/auth/resend-verification", {
+      const res = await fetch("http://localhost:5001/api/auth/resend-verification", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: fields.email }),

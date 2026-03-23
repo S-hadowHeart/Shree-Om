@@ -24,7 +24,7 @@ export default function EditProduct() {
   useEffect(() => {
     const fetchProduct = async () => {
         try {
-            const res = await fetch(`http://localhost:5000/api/products/${id}`);
+            const res = await fetch(`http://localhost:5001/api/products/${id}`);
             const data = await res.json();
             if (data.success) {
                 const p = data.product;
@@ -66,7 +66,7 @@ export default function EditProduct() {
     e.preventDefault();
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:5000/api/products/${id}`, {
+        const res = await fetch(`http://localhost:5001/api/products/${id}`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',

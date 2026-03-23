@@ -31,7 +31,7 @@ export default function Profile() {
     setLoading(true);
     try {
       const token = localStorage.getItem("token");
-      const res = await fetch("http://localhost:5000/api/users/profile", {
+      const res = await fetch("http://localhost:5001/api/users/profile", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

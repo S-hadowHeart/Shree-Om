@@ -62,7 +62,7 @@ function Checkout() {
         }
 
         // 1. Create order on backend
-        const result = await fetch("http://localhost:5000/api/payment/create-order", {
+        const result = await fetch("http://localhost:5001/api/payment/create-order", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
@@ -82,7 +82,7 @@ function Checkout() {
         const { amount, id: order_id, currency } = data.order;
 
         // Fetch Razorpay public Key ID from backend
-        const keyRes = await fetch("http://localhost:5000/api/payment/key");
+        const keyRes = await fetch("http://localhost:5001/api/payment/key");
         const keyData = await keyRes.json();
 
         // 2. Initialize Razorpay Modal
@@ -97,7 +97,7 @@ function Checkout() {
             handler: async function (response) {
                 try {
                     // 3. Verify Payment
-                    const verifyRes = await fetch("http://localhost:5000/api/payment/verify", {
+                    const verifyRes = await fetch("http://localhost:5001/api/payment/verify", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json",
@@ -156,7 +156,7 @@ function Checkout() {
   const saveOrderToDB = async (orderItems, totalPrice, paymentInfo) => {
       try {
         const token = localStorage.getItem("token");
-        const res = await fetch("http://localhost:5000/api/orders", {
+        const res = await fetch("http://localhost:5001/api/orders", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",

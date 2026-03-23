@@ -37,7 +37,7 @@ export default function AddProduct() {
             const uploadData = new FormData();
             uploadData.append('image', imageFile);
 
-            const uploadRes = await fetch('http://localhost:5000/api/upload', {
+            const uploadRes = await fetch('http://localhost:5001/api/upload', {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`
@@ -57,7 +57,7 @@ export default function AddProduct() {
             return;
         }
 
-        const res = await fetch('http://localhost:5000/api/products', {
+        const res = await fetch('http://localhost:5001/api/products', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

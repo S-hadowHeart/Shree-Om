@@ -13,7 +13,7 @@ export default function MyOrders() {
     const fetchOrders = async () => {
       try {
         const token = localStorage.getItem('token');
-        const res = await fetch("http://localhost:5000/api/orders/myorders", {
+        const res = await fetch("http://localhost:5001/api/orders/myorders", {
           headers: { Authorization: `Bearer ${token}` }
         });
         const data = await res.json();

@@ -34,7 +34,7 @@ function ProductDetail() {
         try {
             let currentProd = null;
             if (!location.state?.product || location.state?.product._id !== id) {
-                const res = await fetch(`http://localhost:5000/api/products/${id}`);
+                const res = await fetch(`http://localhost:5001/api/products/${id}`);
                 const data = await res.json();
                 if (data.success) {
                     setProduct(data.product);
@@ -50,7 +50,7 @@ function ProductDetail() {
             }
 
             if (currentProd) {
-                const resAll = await fetch("http://localhost:5000/api/products");
+                const resAll = await fetch("http://localhost:5001/api/products");
                 const dataAll = await resAll.json();
                 if (dataAll.success) {
                     let related = dataAll.products
@@ -116,7 +116,7 @@ function ProductDetail() {
     setSubmittingReview(true);
     try {
         const token = localStorage.getItem('token');
-        const res = await fetch(`http://localhost:5000/api/products/${product._id}/review`, {
+        const res = await fetch(`http://localhost:5001/api/products/${product._id}/review`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',

@@ -13,7 +13,7 @@ function VerifyEmail() {
 
         async function verify() {
             try {
-                const res = await fetch(`http://localhost:5000/api/auth/verify-email/${token}`);
+                const res = await fetch(`http://localhost:5001/api/auth/verify-email/${token}`);
                 const data = await res.json();
                 if (res.ok) {
                     setStatus("success");
