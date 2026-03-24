@@ -1,68 +1,59 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Edit, Trash2, Plus, CheckCircle, ArrowLeft } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function UserManagement() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // Mock user data
-  const users = [
-    {
-      id: 1,
-      name: 'Admin User',
-      email: 'admin@shreeom.com',
-      phone: '+91-9876543210',
-      role: 'ADMIN',
-      status: 'ACTIVE',
-      verified: true,
-      joined: '1/1/2025'
-    },
-    {
-      id: 2,
-      name: 'Rajesh Kumar',
-      email: 'rajesh.kumar@example.com',
-      phone: '+91-9876543211',
-      role: 'USER',
-      status: 'ACTIVE',
-      verified: true,
-      joined: '1/15/2025'
-    },
-    {
-      id: 3,
-      name: 'Priya Sharma',
-      email: 'priya.sharma@example.com',
-      phone: '+91-9876543212',
-      role: 'USER',
-      status: 'ACTIVE',
-      verified: true,
-      joined: '1/20/2025'
-    },
-    {
-      id: 4,
-      name: 'Amit Patel',
-      email: 'amit.patel@example.com',
-      phone: '+91-9876543213',
-      role: 'USER',
-      status: 'INACTIVE',
-      verified: false,
-      joined: '2/1/2025'
-    },
-    {
-      id: 5,
-      name: 'Suresh Kumar',
-      email: 'suresh.kumar@example.com',
-      phone: '+91-9876543214',
-      role: 'USER',
-      status: 'ACTIVE',
-      verified: true,
-      joined: '2/5/2025'
-    },
-  ];
+  const fetchUsers = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('http://localhost:5000/api/users', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setUsers(data.users);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to fetch users');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this user?")) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:5000/api/users/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success("User deleted successfully!");
+        fetchUsers();
+      } else {
+        toast.error(data.message || "Failed to delete user");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to delete user');
+    }
+  };
 
   const filteredUsers = users.filter(user =>
-    user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    user.phone.includes(searchQuery)
+    user.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    user.email?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const getRoleColor = (role) => {
@@ -142,7 +133,7 @@ export default function UserManagement() {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {filteredUsers.map((user) => (
-                <tr key={user.id} className="hover:bg-gray-50 transition-colors">
+                <tr key={user._id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4">
                     <p className="text-sm font-medium text-gray-900">{user.name}</p>
                   </td>
@@ -150,37 +141,37 @@ export default function UserManagement() {
                     <p className="text-sm text-gray-600">{user.email}</p>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm text-gray-600">{user.phone}</p>
+                    <p className="text-sm text-gray-600">{user.phone || 'N/A'}</p>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold ${getRoleColor(user.role)}`}>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold ${getRoleColor(user.role?.toUpperCase())}`}>
                       {user.role}
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold ${getStatusColor(user.status)}`}>
-                      {user.status}
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded text-xs font-semibold ${getStatusColor((user.status || 'active').toUpperCase())}`}>
+                      {(user.status || 'ACTIVE').toUpperCase()}
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    {user.verified ? (
+                    {user.is_verified ? (
                       <CheckCircle className="h-5 w-5 text-green-600" />
                     ) : (
                       <div className="h-5 w-5 rounded-full border-2 border-gray-300"></div>
                     )}
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm text-gray-600">{user.joined}</p>
+                    <p className="text-sm text-gray-600">{new Date(user.createdAt).toLocaleDateString()}</p>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
                       <Link 
-                        to={`/admin/users/edit/${user.id}`}
+                        to={`/admin/users/edit/${user._id}`}
                         className="p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded transition-colors"
                       >
                         <Edit className="h-4 w-4" />
                       </Link>
-                      <button className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition-colors">
+                      <button onClick={() => handleDelete(user._id)} className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition-colors">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>

@@ -24,18 +24,23 @@ import AddProduct from "./admin/AddProduct";
 import AddUser from "./admin/AddUser";
 import EditUser from "./admin/EditUser";
 import OrderManagement from "./admin/OrderManagement";
-import Dashboard from "./User/Dashboard";
+import AdminRoute from "./components/AdminRoute";
 
+import Dashboard from "./pages/user/Dashboard";
+import DashboardHome from "./pages/user/DashboardHome";
+import MyOrders from "./pages/user/MyOrders";
+import Wishlist from "./pages/user/Wishlist";
+import Profile from "./pages/user/Profile";
+import Invoice from "./pages/user/Invoice";
 import { WishlistProvider } from "./context/WishlistContext";
 import { useAuth } from "./context/AuthContext";
 import { Navigate, Outlet } from "react-router-dom";
 
-
+// Simple Protected Route for Users
 const UserRoute = () => {
     const { user } = useAuth();
     return user ? <Outlet /> : <Navigate to="/login" replace />;
 };
-
 
 function App() {
   return (
@@ -58,18 +63,29 @@ function App() {
         <Route path="/verify-email/:token" element={<VerifyEmail />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
-        {/* Admin Routes */}
-        <Route path="/admin" element={<AdminDashboard />} />
-        <Route path="/admin/products" element={<ProductManagement />} />
-        <Route path="/admin/products/add" element={<AddProduct />} />
-        <Route path="/admin/products/edit/:id" element={<EditProduct />} />
-        <Route path="/admin/users" element={<UserManagement />} />
-        <Route path="/admin/users/add" element={<AddUser />} />
-        <Route path="/admin/users/edit/:id" element={<EditUser />} />
-        <Route path="/admin/orders" element={<OrderManagement />} />
+        {/* User Dashboard Routes */}
+        <Route element={<UserRoute />}>
+          <Route path="/dashboard" element={<Dashboard />}>
+            <Route index element={<DashboardHome />} />
+            <Route path="orders" element={<MyOrders />} />
+            <Route path="wishlist" element={<Wishlist />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="reset-password" element={<ResetPassword />} />
+          </Route>
+          <Route path="/invoice/:id" element={<Invoice />} />
+        </Route>
 
-        {/* User Routes */}
-        <Route path="/dashboard" element={<Dashboard />} />
+        {/* Admin Routes */}
+        <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminDashboard />} />
+          <Route path="/admin/products" element={<ProductManagement />} />
+          <Route path="/admin/products/add" element={<AddProduct />} />
+          <Route path="/admin/products/edit/:id" element={<EditProduct />} />
+          <Route path="/admin/users" element={<UserManagement />} />
+          <Route path="/admin/users/add" element={<AddUser />} />
+          <Route path="/admin/users/edit/:id" element={<EditUser />} />
+          <Route path="/admin/orders" element={<OrderManagement />} />
+        </Route>
 
         <Route path="*" element={<NotFound />} />
       </Routes>
