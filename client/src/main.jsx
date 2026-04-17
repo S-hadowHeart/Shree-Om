@@ -8,6 +8,7 @@ import { CartProvider } from './context/CartContext.jsx'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
+      {/* AuthProvider gives login/register/logout to the whole app */}
       <AuthProvider>
         <CartProvider>
           <App />

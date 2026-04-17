@@ -1,81 +1,55 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Edit, Trash2, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function ProductManagement() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  // Mock product data
-  const products = [
-    {
-      id: 1,
-      name: 'Premium SS304 Door Handle - Chrome',
-      category: 'Door Handles',
-      price: 1200,
-      stock: 234,
-      image: '/placeholder.jpg'
-    },
-    {
-      id: 2,
-      name: 'Heavy Duty Lock Set Premium',
-      category: 'Locks',
-      price: 1250,
-      stock: 156,
-      image: '/placeholder.jpg'
-    },
-    {
-      id: 3,
-      name: 'Door Handle Matt Black Finish',
-      category: 'Door Handles',
-      price: 950,
-      stock: 189,
-      image: '/placeholder.jpg'
-    },
-    {
-      id: 4,
-      name: 'Heavy Duty Hinge Set (Pack of 2)',
-      category: 'Hinges',
-      price: 590,
-      stock: 298,
-      image: '/placeholder.jpg'
-    },
-    {
-      id: 5,
-      name: 'Gold Finish Decorative Door Handle',
-      category: 'Door Handles',
-      price: 1599,
-      stock: 87,
-      image: '/placeholder.jpg'
-    },
-    {
-      id: 6,
-      name: 'Tower Bolt Stainless Steel',
-      category: 'Tower Bolts',
-      price: 399,
-      stock: 456,
-      image: '/placeholder.jpg'
-    },
-    {
-      id: 7,
-      name: 'Digital Smart Lock with Keypad',
-      category: 'Locks',
-      price: 3499,
-      stock: 67,
-      image: '/placeholder.jpg'
-    },
-    {
-      id: 8,
-      name: 'Antique Brass Door Handle Set',
-      category: 'Door Handles',
-      price: 1399,
-      stock: 124,
-      image: '/placeholder.jpg'
-    },
-  ];
+  const fetchProducts = async () => {
+    try {
+      const res = await fetch('http://localhost:5001/api/products');
+      const data = await res.json();
+      if (data.success) setProducts(data.products);
+    } catch (error) {
+      console.error(error);
+      toast.error('Failed to fetch products');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this product?")) return;
+    
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:5001/api/products/${id}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success('Product deleted successfully');
+        fetchProducts();
+      } else {
+        toast.error(data.message || 'Error deleting product');
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to delete product');
+    }
+  };
 
   const filteredProducts = products.filter(product =>
     product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    product.category.toLowerCase().includes(searchQuery.toLowerCase())
+    (product.category || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
@@ -134,11 +108,9 @@ export default function ProductManagement() {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {filteredProducts.map((product) => (
-                <tr key={product.id} className="hover:bg-gray-50 transition-colors">
+                <tr key={product._id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4">
-                    <div className="w-12 h-12 bg-orange-100 rounded flex items-center justify-center">
-                      <span className="text-orange-600 text-xs font-medium">IMG</span>
-                    </div>
+                    <img src={product.image || product.images?.[0]?.url || "https://placehold.co/100x100?text=No+Img"} alt="" className="w-12 h-12 object-cover rounded bg-orange-50 border" />
                   </td>
                   <td className="px-6 py-4">
                     <p className="text-sm font-medium text-gray-900">{product.name}</p>
@@ -150,16 +122,18 @@ export default function ProductManagement() {
                     <p className="text-sm font-medium text-gray-900">₹{product.price.toLocaleString()}</p>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm text-gray-900">{product.stock}</p>
+                    <p className={`text-sm font-bold ${product.stock <= 5 ? "text-red-500 bg-red-50 px-2 py-1 flex items-center gap-1 rounded inline-flex" : "text-gray-900"}`}>
+                        {product.stock} {product.stock <= 5 && <span className="text-[10px] uppercase font-bold tracking-wider ml-1">(Low)</span>}
+                    </p>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
-                      <Link to={`/admin/products/edit/${product.id}`}>
+                      <Link to={`/admin/products/edit/${product._id}`}>
                         <button className="p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded transition-colors">
                           <Edit className="h-4 w-4" />
                         </button>
                       </Link>
-                      <button className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition-colors">
+                      <button onClick={() => handleDelete(product._id)} className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded transition-colors">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>

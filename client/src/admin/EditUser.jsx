@@ -1,18 +1,49 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export default function EditUser() {
   const navigate = useNavigate();
   const { id } = useParams();
 
-  // Mock user data - in real app, fetch based on id
   const [formData, setFormData] = useState({
-    fullName: 'Admin User',
-    email: 'admin@shreeom.com',
-    phone: '+91-9876543210',
-    role: 'Admin',
+    fullName: '',
+    email: '',
+    phone: '',
+    role: '',
     status: 'Active'
   });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchUser = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const res = await fetch(`http://localhost:5001/api/users/${id}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (data.success) {
+                const u = data.user;
+                setFormData({
+                    fullName: u.name || '',
+                    email: u.email || '',
+                    phone: u.phone || '',
+                    role: u.role === 'admin' ? 'Admin' : 'User',
+                    status: u.is_verified ? 'Active' : 'Inactive'
+                });
+            } else {
+                toast.error("User not found");
+                navigate('/admin/users');
+            }
+        } catch (error) {
+            toast.error("Failed to load user");
+        } finally {
+            setLoading(false);
+        }
+    };
+    fetchUser();
+  }, [id, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -22,15 +53,42 @@ export default function EditUser() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert('User updated successfully!');
-    navigate('/admin/users');
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`http://localhost:5001/api/users/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                name: formData.fullName,
+                email: formData.email, // Read only generally, but sending it just in case backend expects
+                phone: formData.phone,
+                role: formData.role.toLowerCase(),
+                status: formData.status.toLowerCase()
+            })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            toast.success('User updated successfully!');
+            navigate('/admin/users');
+        } else {
+            toast.error(data.message || 'Failed to update user');
+        }
+    } catch (err) {
+        toast.error("Server error");
+    }
   };
 
   const handleCancel = () => {
     navigate('/admin/users');
   };
+
+  if (loading) return <div className="p-8 text-center text-gray-500">Loading user...</div>;
 
   return (
     <div className="min-h-screen bg-gray-50">

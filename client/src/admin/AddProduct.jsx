@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export default function AddProduct() {
   const navigate = useNavigate();
@@ -10,13 +11,13 @@ export default function AddProduct() {
     category: '',
     stock: '',
     price: '',
-    salePrice: '',
-    imageUrl: '',
     shortDescription: '',
     fullDescription: '',
     material: '',
     finish: ''
   });
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -26,11 +27,66 @@ export default function AddProduct() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle form submission
-    alert('Product created successfully!');
-    navigate('/admin/products');
+    try {
+        const token = localStorage.getItem('token');
+        let finalImageUrl = '';
+
+        if (imageFile) {
+            const uploadData = new FormData();
+            uploadData.append('image', imageFile);
+
+            const uploadRes = await fetch('http://localhost:5001/api/upload', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
+                body: uploadData
+            });
+            const uploadResult = await uploadRes.json();
+            
+            if (uploadResult.success) {
+                finalImageUrl = uploadResult.imageUrl;
+            } else {
+                toast.error(uploadResult.message || 'Image upload failed');
+                return;
+            }
+        } else {
+            toast.error('Please upload an image');
+            return;
+        }
+
+        const res = await fetch('http://localhost:5001/api/products', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                name: formData.name,
+                price: Number(formData.price),
+                description: formData.fullDescription,
+                category: formData.category,
+                stock: Number(formData.stock),
+                material: formData.material,
+                finish: formData.finish,
+                seller: 'Shree Om Hardware',
+                images: [{ public_id: 'img_dummy', url: finalImageUrl }]
+            })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            toast.success('Product created successfully!');
+            navigate('/admin/products');
+        } else {
+            toast.error(data.message || 'Error creating product');
+        }
+    } catch (err) {
+        console.error(err);
+        toast.error('Failed to connect to server');
+    }
   };
 
   const handleCancel = () => {
@@ -133,41 +189,30 @@ export default function AddProduct() {
               />
             </div>
 
-            {/* Sale Price */}
-            <div className="col-span-2 md:col-span-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Sale Price (₹) <span className="text-gray-400">(Optional)</span>
-              </label>
-              <input
-                type="number"
-                name="salePrice"
-                value={formData.salePrice}
-                onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              />
-            </div>
 
-            {/* Image URL */}
+
+            {/* Product Image */}
             <div className="col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Image URL
+                Product Image
               </label>
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2">
                 <input
-                  type="url"
-                  name="imageUrl"
-                  value={formData.imageUrl}
-                  onChange={handleChange}
-                  placeholder="https://example.com/image.jpg"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                      const file = e.target.files[0];
+                      if(file) {
+                          setImageFile(file);
+                          setImagePreview(URL.createObjectURL(file));
+                      }
+                  }}
                   className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                   required
                 />
-                <button
-                  type="button"
-                  className="px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg font-medium transition-colors"
-                >
-                  Select
-                </button>
+                {imagePreview && (
+                  <img src={imagePreview} alt="Preview" className="mt-2 h-32 w-32 object-cover rounded-lg border border-gray-200" />
+                )}
               </div>
             </div>
 
@@ -206,13 +251,19 @@ export default function AddProduct() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Material
               </label>
-              <input
-                type="text"
+              <select
                 name="material"
                 value={formData.material}
                 onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              />
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-500"
+                required
+              >
+                <option value="">Select Material</option>
+                <option value="Stainless Steel">Stainless Steel</option>
+                <option value="Brass">Brass</option>
+                <option value="Zinc Alloy">Zinc Alloy</option>
+                <option value="Aluminum Alloy">Aluminum Alloy</option>
+              </select>
             </div>
 
             {/* Finish */}
@@ -220,13 +271,20 @@ export default function AddProduct() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Finish
               </label>
-              <input
-                type="text"
+              <select
                 name="finish"
                 value={formData.finish}
                 onChange={handleChange}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-              />
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent text-gray-500"
+                required
+              >
+                <option value="">Select Finish</option>
+                <option value="Chrome">Chrome</option>
+                <option value="Matt Black">Matt Black</option>
+                <option value="Gold">Gold</option>
+                <option value="Nickel">Nickel</option>
+                <option value="Antique">Antique</option>
+              </select>
             </div>
           </div>
 

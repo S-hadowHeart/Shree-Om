@@ -22,7 +22,7 @@ export const CartProvider = ({ children }) => {
       if (user) {
         try {
           const token = localStorage.getItem("token");
-          const res = await fetch('http://localhost:5000/api/users/cart', {
+          const res = await fetch('http://localhost:5001/api/users/cart', {
             headers: { 'Authorization': `Bearer ${token}` }
           });
           const data = await res.json();
@@ -58,7 +58,7 @@ export const CartProvider = ({ children }) => {
     if (user) {
       try {
         const token = localStorage.getItem("token");
-        await fetch('http://localhost:5000/api/users/cart', {
+        await fetch('http://localhost:5001/api/users/cart', {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',

@@ -20,10 +20,35 @@ export default function AddUser() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert('User created successfully!');
-    navigate('/admin/users');
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('http://localhost:5001/api/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          name: formData.fullName,
+          email: formData.email,
+          phone: formData.phone,
+          role: formData.role || 'user',
+          status: formData.status || 'active'
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        alert('User created successfully! Default password is set to their phone number or 123456');
+        navigate('/admin/users');
+      } else {
+        alert(data.message || 'Failed to create user');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error creating user');
+    }
   };
 
   const handleCancel = () => {

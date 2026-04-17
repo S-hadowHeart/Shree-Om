@@ -1,69 +1,59 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, Eye, ArrowLeft } from 'lucide-react';
+import { Download, Eye, ArrowLeft, X } from 'lucide-react';
+import { toast } from 'sonner';
 
 export default function OrderManagement() {
   const [activeTab, setActiveTab] = useState('all');
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedOrder, setSelectedOrder] = useState(null);
 
-  // Mock orders data
-  const orders = [
-    {
-      id: 'ORD-2025-PUDZ68CBO',
-      customer: 'yashmakwana2275',
-      date: '2026-02-15',
-      items: 1,
-      total: 1061,
-      status: 'Pending'
-    },
-    {
-      id: 'ORD-2025-EZ6XZAXH2',
-      customer: 'yashmakwana2275',
-      date: '2026-02-13',
-      items: 1,
-      total: 1475,
-      status: 'Pending'
-    },
-    {
-      id: 'ORD-001',
-      customer: 'Rajesh Kumar',
-      date: '2025-02-12',
-      items: 2,
-      total: 3597,
-      status: 'Delivered'
-    },
-    {
-      id: 'ORD-002',
-      customer: 'Priya Sharma',
-      date: '2025-02-11',
-      items: 2,
-      total: 2250,
-      status: 'Shipped'
-    },
-    {
-      id: 'ORD-003',
-      customer: 'Amit Patel',
-      date: '2025-02-10',
-      items: 1,
-      total: 899,
-      status: 'Processing'
-    },
-    {
-      id: 'ORD-004',
-      customer: 'Suresh Kumar',
-      date: '2025-02-09',
-      items: 3,
-      total: 4580,
-      status: 'Pending'
-    },
-    {
-      id: 'ORD-005',
-      customer: 'Neha Gupta',
-      date: '2025-02-08',
-      items: 1,
-      total: 1798,
-      status: 'Delivered'
-    },
-  ];
+  const fetchOrders = async () => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch('http://localhost:5001/api/orders', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setOrders(data.orders);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to fetch orders');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const handleUpdateStatus = async (id, newStatus) => {
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`http://localhost:5001/api/orders/${id}/status`, {
+        method: 'PUT',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
+        body: JSON.stringify({ status: newStatus })
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success("Order status updated!");
+        fetchOrders();
+      } else {
+        toast.error(data.message || "Failed to update order status");
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error('Error updating status');
+    }
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -82,12 +72,12 @@ export default function OrderManagement() {
 
   const getOrderCount = (status) => {
     if (status === 'all') return orders.length;
-    return orders.filter(order => order.status.toLowerCase() === status).length;
+    return orders.filter(order => order.orderStatus?.toLowerCase() === status).length;
   };
 
   const filteredOrders = activeTab === 'all' 
     ? orders 
-    : orders.filter(order => order.status.toLowerCase() === activeTab);
+    : orders.filter(order => order.orderStatus?.toLowerCase() === activeTab);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -188,34 +178,47 @@ export default function OrderManagement() {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {filteredOrders.map((order) => (
-                <tr key={order.id} className="hover:bg-gray-50 transition-colors">
+                <tr key={order._id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4">
-                    <p className="text-sm font-semibold text-gray-900">{order.id}</p>
+                    <p className="text-sm font-semibold text-gray-900">
+                      {order._id.slice(-6).toUpperCase()}
+                    </p>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm text-gray-900">{order.customer}</p>
+                    <p className="text-sm text-gray-900">{order.user?.name || 'Guest'}</p>
+                    <p className="text-xs text-gray-500">{order.user?.email}</p>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm text-gray-600">{order.date}</p>
+                    <p className="text-sm text-gray-600">{new Date(order.createdAt).toLocaleDateString()}</p>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm text-gray-900">{order.items}</p>
+                    <p className="text-sm text-gray-900">{order.orderItems?.length || 0}</p>
                   </td>
                   <td className="px-6 py-4">
-                    <p className="text-sm font-medium text-gray-900">₹{order.total.toLocaleString()}</p>
+                    <p className="text-sm font-medium text-gray-900">₹{order.totalPrice?.toLocaleString()}</p>
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
-                      {order.status}
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(order.orderStatus)}`}>
+                      {order.orderStatus}
                     </span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
-                      <button className="p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded transition-colors">
-                        <Eye className="h-4 w-4" />
-                      </button>
-                      <button className="p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded transition-colors">
+                       <select 
+                         value={order.orderStatus} 
+                         onChange={(e) => handleUpdateStatus(order._id, e.target.value)}
+                         className="text-xs border rounded p-1 max-w-[100px]"
+                       >
+                         <option value="Pending">Pending</option>
+                         <option value="Processing">Processing</option>
+                         <option value="Shipped">Shipped</option>
+                         <option value="Delivered">Delivered</option>
+                       </select>
+                      <Link to={`/invoice/${order._id}`} target="_blank" className="p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded transition-colors block" title="Download PDF">
                         <Download className="h-4 w-4" />
+                      </Link>
+                      <button onClick={() => setSelectedOrder(order)} className="p-2 text-gray-600 hover:text-orange-600 hover:bg-orange-50 rounded transition-colors block" title="View Details">
+                        <Eye className="h-4 w-4" />
                       </button>
                     </div>
                   </td>
@@ -236,6 +239,99 @@ export default function OrderManagement() {
           </Link>
         </div>
       </div>
+
+      {/* Order Details Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b border-gray-100">
+              <h3 className="text-xl font-bold text-gray-900">
+                Order Details <span className="text-sm font-normal text-gray-500 ml-2">#{selectedOrder._id.slice(-6).toUpperCase()}</span>
+              </h3>
+              <button onClick={() => setSelectedOrder(null)} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full transition-colors">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="p-6 space-y-6">
+              {/* Customer & Shipping Info */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h4 className="font-semibold text-gray-900 mb-2">Customer Details</h4>
+                  <p className="text-sm text-gray-600">Name: <span className="font-medium text-gray-900">{selectedOrder.user?.name || 'Guest'}</span></p>
+                  <p className="text-sm text-gray-600">Email: <span className="font-medium text-gray-900">{selectedOrder.user?.email || 'N/A'}</span></p>
+                </div>
+                
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <h4 className="font-semibold text-gray-900 mb-2">Shipping Address</h4>
+                  <p className="text-sm text-gray-600 font-medium">{selectedOrder.shippingInfo?.address}</p>
+                  <p className="text-sm text-gray-600">{selectedOrder.shippingInfo?.city}, {selectedOrder.shippingInfo?.state}</p>
+                  <p className="text-sm text-gray-600">{selectedOrder.shippingInfo?.postalCode}, {selectedOrder.shippingInfo?.country}</p>
+                </div>
+              </div>
+
+              {/* Payment Details */}
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-semibold text-gray-900 mb-2">Payment Information</h4>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-xs text-gray-500">Method</p>
+                    <p className="text-sm font-medium text-gray-900">{selectedOrder.paymentMethod || 'Razorpay'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Status</p>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium mt-1 ${
+                      selectedOrder.paymentInfo?.status === 'successful' ? 'bg-green-100 text-green-800' : 
+                      selectedOrder.paymentInfo?.status === 'pending' ? 'bg-yellow-100 text-yellow-800' : 'bg-gray-100 text-gray-800'
+                    }`}>
+                      {selectedOrder.paymentInfo?.status?.toUpperCase() || 'UNKNOWN'}
+                    </span>
+                  </div>
+                  {selectedOrder.paymentInfo?.id && (
+                    <div className="col-span-2">
+                       <p className="text-xs text-gray-500">Transaction ID</p>
+                       <p className="text-sm font-mono text-gray-900">{selectedOrder.paymentInfo.id}</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Order Items */}
+              <div>
+                <h4 className="font-semibold text-gray-900 mb-3">Order Items</h4>
+                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-gray-50 border-b border-gray-200">
+                      <tr>
+                        <th className="px-4 py-2 font-medium text-gray-600">Product</th>
+                        <th className="px-4 py-2 font-medium text-gray-600">Qty</th>
+                        <th className="px-4 py-2 font-medium text-gray-600 text-right">Price</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {selectedOrder.orderItems?.map((item, idx) => (
+                        <tr key={idx}>
+                          <td className="px-4 py-3 text-gray-900">{item.name}</td>
+                          <td className="px-4 py-3 text-gray-600">{item.quantity}</td>
+                          <td className="px-4 py-3 text-gray-900 text-right">₹{item.price.toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="bg-gray-50 border-t border-gray-200">
+                      <tr>
+                        <th colSpan="2" className="px-4 py-3 text-right font-medium text-gray-700">Total Amounts</th>
+                        <th className="px-4 py-3 text-right text-lg font-bold text-orange-600">₹{selectedOrder.totalPrice?.toLocaleString()}</th>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

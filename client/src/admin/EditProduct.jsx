@@ -1,24 +1,58 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 
 export default function EditProduct() {
   const navigate = useNavigate();
   const { id } = useParams();
 
-  // Mock product data - in real app, fetch based on id
   const [formData, setFormData] = useState({
-    name: 'Premium SS304 Door Handle - Chrome',
-    sku: 'SH-DH-001',
-    category: 'Door Handles',
-    stock: '234',
-    price: '1200',
-    salePrice: '890',
-    imageUrl: 'https://images.unsplash.com/photo-1582719471137-c3967b1c1c42?w=600',
-    shortDescription: 'Premium SS304 door handle with chrome finish',
-    fullDescription: 'Premium quality stainless steel 304 door handle with chrome finish. Perfect for modern homes and offices. Easy to install with all mounting hardware included.',
-    material: 'Stainless Steel 304',
-    finish: 'Chrome'
+    name: '',
+    sku: '',
+    category: '',
+    stock: '',
+    price: '',
+    salePrice: '',
+    imageUrl: '',
+    shortDescription: '',
+    fullDescription: '',
+    material: '',
+    finish: ''
   });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProduct = async () => {
+        try {
+            const res = await fetch(`http://localhost:5001/api/products/${id}`);
+            const data = await res.json();
+            if (data.success) {
+                const p = data.product;
+                setFormData({
+                    name: p.name || '',
+                    sku: p._id || '', // or actual SKU if in schema
+                    category: p.category || '',
+                    stock: p.stock || 0,
+                    price: p.price || 0,
+                    salePrice: p.oldPrice || '',
+                    imageUrl: p.image || (p.images && p.images[0]?.url) || '',
+                    shortDescription: p.description || '',
+                    fullDescription: p.description || '',
+                    material: p.material || '',
+                    finish: p.finish || ''
+                });
+            } else {
+                toast.error("Product not found");
+                navigate('/admin/products');
+            }
+        } catch (error) {
+            toast.error("Failed to load product");
+        } finally {
+            setLoading(false);
+        }
+    };
+    fetchProduct();
+  }, [id, navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -28,16 +62,45 @@ export default function EditProduct() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle form submission
-    alert('Product updated successfully!');
-    navigate('/admin/products');
+    try {
+        const token = localStorage.getItem('token');
+        const res = await fetch(`http://localhost:5001/api/products/${id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                name: formData.name,
+                category: formData.category,
+                stock: Number(formData.stock),
+                price: Number(formData.price),
+                description: formData.fullDescription,
+                material: formData.material,
+                finish: formData.finish,
+                image: formData.imageUrl
+            })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            toast.success('Product updated successfully!');
+            navigate('/admin/products');
+        } else {
+            toast.error(data.message || 'Failed to update product');
+        }
+    } catch (err) {
+        toast.error("Server error");
+    }
   };
 
   const handleCancel = () => {
     navigate('/admin/products');
   };
+
+  if (loading) return <div className="p-8 text-center text-gray-500">Loading product...</div>;
 
   return (
     <div className="min-h-screen bg-gray-50">
